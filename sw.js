@@ -1,6 +1,6 @@
 // Service worker : tout est mis en cache pour fonctionner hors ligne.
 // Change VERSION à chaque mise à jour du code ou du programme.
-const VERSION = 'kb-v1.0.0';
+const VERSION = 'kb-v1.1.0';
 const FICHIERS = [
   './',
   './index.html',
@@ -13,6 +13,8 @@ const FICHIERS = [
   './js/moteur.js',
   './js/signaux.js',
   './js/ui.js',
+  './js/blocs.js',
+  './fonts/big-shoulders.woff2',
   './js/vues/aujourdhui.js',
   './js/vues/seance.js',
   './js/vues/timer.js',

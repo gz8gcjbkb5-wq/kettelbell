@@ -2,12 +2,12 @@
 import { db } from '../db.js';
 import { seanceParId, historique, libelleSeance, libelleCharge, libelleReps, detailExercice, prog } from '../programme.js';
 import { ajustementsBloc } from '../progression.js';
+import { modeBloc, presetTimer } from '../blocs.js';
 import { h, vider, choisir, pave, confirmer, formatDuree, fenetre } from '../ui.js';
 import { nouvelEtat, lire, ajuster, creerDetecteur } from '../moteur.js';
 import { bip, flash, garderEcranAllume, libererEcran } from '../signaux.js';
 import { aller } from '../app.js';
 
-const TYPES = { echauffement: 'Échauffement', principal: 'Mouvement principal', superset: 'Superset', complexe: 'Complexe', emom: 'EMOM', finisher: 'Finisher', defi: 'Défi' };
 
 let etat = null;
 let ecranEl = null;
@@ -35,7 +35,7 @@ export async function demarrerSeance(seanceId) {
     const adj = ajustementsBloc(hist, s, b);
     const base = {
       index: b.index, type: b.type, titre: b.titre, note: [b.note, adj.note].filter(Boolean).join(' · ') || null,
-      facultatif: !!b.facultatif, faits: [], ressenti: {}, saute: false,
+      facultatif: !!b.facultatif, faits: [], ressenti: {}, saute: false, timer: b.timer || null,
     };
     if (b.type === 'emom') {
       return {
@@ -91,11 +91,12 @@ function rendre() {
   const s = seanceParId(etat.seanceId);
   const bloc = etat.blocs[etat.blocIndex];
   const page = h('div', { class: 'page page-seance' });
+  const mb = modeBloc(bloc);
 
   page.append(h('header', { class: 'seance-entete' },
     h('button', { class: 'btn btn-icone', 'aria-label': 'Quitter la séance', onclick: quitterSeance }, '✕'),
     h('div', { class: 'seance-titre' },
-      h('p', { class: 'surtitre' }, `Bloc ${etat.blocIndex + 1} / ${etat.blocs.length}`),
+      h('p', { class: 'seance-bloc-num' }, `Bloc ${etat.blocIndex + 1} sur ${etat.blocs.length}`),
       h('p', { class: 'seance-nom' }, libelleSeance(s))),
     h('button', { class: 'btn btn-icone', 'aria-label': 'Liste des blocs', onclick: listeBlocs }, '☰')));
 
@@ -104,73 +105,73 @@ function rendre() {
   }))));
 
   page.append(h('div', { class: 'bloc-entete' },
-    h('span', { class: `badge badge-${bloc.type}` }, TYPES[bloc.type] || bloc.type),
-    h('h1', { class: 'bloc-titre' }, bloc.titre),
-    bloc.note ? h('p', { class: 'bloc-note' }, bloc.note) : null,
-    bloc.exercices && bloc.exercices.some((e) => e.reps === 'max') ? h('p', { class: 'note' }, 'Max = autant de reps que possible en gardant 1 à 2 reps en réserve.') : null));
+    h('h1', { class: 'bloc-titre' }, bloc.titre.replace('Échauffement : ', 'Échauffement, ')),
+    mb.mode
+      ? h('button', { class: 'btn mode-bloc', 'aria-label': `Ouvrir le timer : ${mb.libelle}`, onclick: () => ouvrirTimer(bloc) },
+        h('span', { class: 'ico', 'aria-hidden': 'true' }, mb.ico), mb.libelle)
+      : h('p', { class: 'note' }, mb.libelle),
+    bloc.note ? h('p', { class: 'bloc-note' }, bloc.note) : null));
 
-  if (bloc.type === 'emom') page.append(rendreEmom(bloc));
-  else page.append(rendreBlocSeries(bloc));
+  if (bloc.type === 'emom') page.append(...rendreEmom(bloc));
+  else page.append(...rendreBlocSeries(bloc));
 
   ecranEl.append(page);
   if (etat.repos) ecranEl.append(rendreRepos());
 }
 
 function termine(bloc) { return bloc.faits.length >= bloc.prevu; }
+const libelleSuivant = () => (etat.blocIndex === etat.blocs.length - 1 ? 'Terminer la séance' : 'Bloc suivant');
 
 function rendreBlocSeries(bloc) {
-  const box = h('div', { class: 'bloc-corps' });
+  const corps = h('div', { class: 'bloc-corps' });
   const unite = bloc.mode === 'series' ? 'Série' : 'Tour';
 
   for (const ex of bloc.exercices) {
     const repsMax = ex.reps === 'max';
     const historiqueReps = repsMax ? bloc.faits.map((f) => f.reps[ex.id]).filter((x) => x != null) : [];
-    box.append(h('article', { class: 'exo' },
+    const reps = ex.mouvements ? detailExercice(ex, ex.schema) : (repsMax ? null : (ex.detail && ex.reps === 1 && !ex.unite ? ex.detail : `${ex.reps} rep${ex.reps > 1 ? 's' : ''}${ex.unite || ''}`));
+    corps.append(h('article', { class: 'exo' },
       h('div', { class: 'exo-ligne' },
         h('div', { class: 'exo-infos' },
           h('h2', { class: 'exo-nom' }, ex.nom),
-          h('p', { class: 'exo-reps' }, ex.mouvements ? detailExercice(ex, ex.schema) : (repsMax ? 'Max' : libelleReps(ex))),
-          ex.detail && !ex.mouvements && ex.reps !== 1 ? h('p', { class: 'exo-detail' }, ex.detail) : null),
+          h('p', { class: 'exo-reps' }, repsMax ? [h('strong', {}, 'Max'), ' en gardant 1 à 2 reps en réserve'] : h('strong', {}, reps))),
         h('button', {
           class: `btn chip-charge ${ex.charge !== ex.chargePrevue ? 'modifiee' : ''}`,
           'aria-label': `Charge : ${libelleCharge(ex.charge)}. Modifier`,
           onclick: async () => {
-            const c = await choisir(`Charge – ${ex.nom}`, prog().charges, ex.charge);
+            const c = await choisir(`Charge, ${ex.nom}`, prog().charges, ex.charge);
             if (c) { ex.charge = c; await sauver(); rendre(); }
           },
-        }, libelleCharge(ex.charge))),
-      ex.raison ? h('p', { class: 'suggestion' }, h('strong', {}, 'Suggestion : '), ex.raison) : null,
-      repsMax && historiqueReps.length ? h('p', { class: 'exo-histo' }, `Reps : ${historiqueReps.join(' · ')} (total ${historiqueReps.reduce((a, b) => a + Number(b), 0)})`) : null,
+        }, h('span', { class: 'cloche', 'data-kg': ex.charge }, libelleCharge(ex.charge).replace('Poids du corps', 'PdC')))),
+      ex.raison ? h('p', { class: 'suggestion' }, ex.raison) : null,
+      repsMax && historiqueReps.length ? h('p', { class: 'exo-histo' }, `Reps : ${historiqueReps.join(', ')} (total ${historiqueReps.reduce((a, b) => a + Number(b), 0)})`) : null,
       termine(bloc) && (ex.charge !== 'pdc' || ex.regle) && ex.reps !== 'max' ? rendreRessenti(bloc, ex) : null));
   }
 
   const n = bloc.faits.length;
   const pied = h('div', { class: 'pied-bloc' },
     h('div', { class: 'compteur' },
-      h('span', { class: 'compteur-libelle' }, `${unite}s`),
-      h('span', { class: 'compteur-valeur' }, h('strong', {}, String(n)), ` / ${bloc.prevu}`),
-      bloc.reposTexte ? h('span', { class: 'compteur-repos' }, `Repos ${bloc.reposTexte}`) : null));
+      h('span', { class: 'compteur-valeur', 'aria-label': `${unite}s : ${n} sur ${bloc.prevu}` }, String(n), h('small', {}, ` / ${bloc.prevu} ${unite.toLowerCase()}s`)),
+      h('span', { class: 'compteur-pastilles', 'aria-hidden': 'true' },
+        Array.from({ length: Math.max(bloc.prevu, n) }, (_, i) => h('span', { class: `pastille ${i < n ? 'faite' : ''}` })))));
   const sec = h('div', { class: 'actions-secondaires' });
   if (!termine(bloc)) {
     pied.append(h('button', { class: 'btn btn-principal btn-geant btn-serie', onclick: () => serieFaite(bloc) },
-      `${unite === 'Série' ? 'Série faite' : 'Tour fait'} (${n + 1}/${bloc.prevu})`));
+      `${unite === 'Série' ? 'Série faite' : 'Tour fait'}`));
   } else {
-    pied.append(h('button', { class: 'btn btn-principal btn-geant', onclick: blocSuivant },
-      etat.blocIndex === etat.blocs.length - 1 ? 'Terminer la séance' : 'Bloc suivant →'));
-    sec.append(h('button', { class: 'btn btn-secondaire', onclick: () => serieFaite(bloc) }, `+ ${unite === 'Série' ? 'Une série' : 'Un tour'} de plus`));
+    pied.append(h('button', { class: 'btn btn-principal btn-geant', onclick: blocSuivant }, libelleSuivant()));
+    sec.append(h('button', { class: 'btn btn-lien', onclick: () => serieFaite(bloc) }, `${unite === 'Série' ? 'Une série' : 'Un tour'} de plus`));
   }
   if (n > 0) sec.append(h('button', { class: 'btn btn-lien', onclick: () => annuler(bloc) }, 'Annuler la dernière'));
   if (!termine(bloc)) sec.append(h('button', { class: 'btn btn-lien', onclick: () => passerBloc(bloc) }, bloc.facultatif ? 'Passer le défi' : 'Passer ce bloc'));
-  const actions = h('div', { class: 'actions-bloc' }, sec);
-  box.append(pied);
-  box.append(actions);
-  return box;
+  pied.append(sec);
+  return [corps, pied];
 }
 
 function rendreRessenti(bloc, ex) {
   const val = bloc.ressenti[ex.id] || null;
   const btn = (cle, libelle) => h('button', {
-    class: `btn ressenti ${val === cle ? 'actif' : ''}`,
+    class: `btn ressenti ${val === cle ? 'actif' : ''}`, 'data-r': cle,
     'aria-pressed': val === cle ? 'true' : 'false',
     onclick: async () => { bloc.ressenti[ex.id] = val === cle ? null : cle; await sauver(); rendre(); },
   }, libelle);
@@ -180,16 +181,15 @@ function rendreRessenti(bloc, ex) {
 }
 
 function rendreEmom(bloc) {
-  const box = h('div', { class: 'bloc-corps' });
-  box.append(h('ol', { class: 'rotation' }, bloc.rotation.map((r, i) => h('li', {},
-    h('span', { class: 'rotation-min' }, `Min ${i + 1}`),
-    h('span', { class: 'rotation-nom' }, r.nom, r.detail ? h('small', {}, ` · ${r.detail}`) : null)))));
-  box.append(h('p', { class: 'note' }, `${bloc.minutes} minutes, la rotation de ${bloc.rotation.length} minutes se répète ${Math.ceil(bloc.minutes / bloc.rotation.length)} fois.`));
-
-  const actions = h('div', { class: 'actions-bloc' });
+  const corps = h('div', { class: 'bloc-corps' });
+  const pied = h('div', { class: 'pied-bloc' });
   if (!bloc.emom) {
-    actions.append(h('button', { class: 'btn btn-principal btn-geant', onclick: () => lancerEmom(bloc) }, `Lancer l'EMOM (${bloc.minutes} min)`));
-    actions.append(h('div', { class: 'actions-secondaires' },
+    corps.append(h('ol', { class: 'rotation' }, bloc.rotation.map((r, i) => h('li', {},
+      h('span', { class: 'rotation-min' }, `Min ${i + 1}`),
+      h('span', { class: 'rotation-nom' }, r.nom, r.detail ? h('small', {}, `, ${r.detail}`) : null)))));
+    corps.append(h('p', { class: 'note' }, `Ces ${bloc.rotation.length} minutes tournent ${Math.ceil(bloc.minutes / bloc.rotation.length)} fois.`));
+    pied.append(h('button', { class: 'btn btn-principal btn-geant', onclick: () => lancerEmom(bloc) }, `Lancer l'EMOM`));
+    pied.append(h('div', { class: 'actions-secondaires' },
       h('button', {
         class: 'btn btn-lien',
         onclick: async () => {
@@ -199,19 +199,26 @@ function rendreEmom(bloc) {
       }, 'Saisir sans le timer'),
       h('button', { class: 'btn btn-lien', onclick: () => passerBloc(bloc) }, 'Passer ce bloc')));
   } else {
-    box.append(h('p', { class: 'emom-fait' }, `Fait : ${bloc.emom.minutes} min`));
-    box.append(h('p', { class: 'etiquette' }, 'Ressenti sur 10'));
-    box.append(h('div', { class: 'grille-notes' }, Array.from({ length: 10 }, (_, i) => i + 1).map((n) => h('button', {
-      class: `btn note-btn ${bloc.emom.note === n ? 'actif' : ''}`,
+    corps.append(h('p', { class: 'emom-fait' }, `${bloc.emom.minutes} minutes faites`));
+    corps.append(h('p', { class: 'etiquette' }, 'Ressenti sur 10'));
+    corps.append(h('div', { class: 'grille-notes' }, Array.from({ length: 10 }, (_, i) => i + 1).map((n) => h('button', {
+      class: `btn note-btn ${bloc.emom.note === n ? 'actif' : ''}`, 'aria-pressed': bloc.emom.note === n ? 'true' : 'false',
       onclick: async () => { bloc.emom.note = n; await sauver(); rendre(); },
     }, String(n)))));
-    actions.append(h('button', { class: 'btn btn-principal btn-geant', onclick: blocSuivant },
-      etat.blocIndex === etat.blocs.length - 1 ? 'Terminer la séance' : 'Bloc suivant →'));
-    actions.append(h('div', { class: 'actions-secondaires' },
+    pied.append(h('button', { class: 'btn btn-principal btn-geant', onclick: blocSuivant }, libelleSuivant()));
+    pied.append(h('div', { class: 'actions-secondaires' },
       h('button', { class: 'btn btn-lien', onclick: async () => { bloc.emom = null; bloc.faits = []; await sauver(); rendre(); } }, 'Refaire l’EMOM')));
   }
-  box.append(actions);
-  return box;
+  return [corps, pied];
+}
+
+// Ouvre le timer réglé sur ce bloc (EMOM, For Time, repos…).
+async function ouvrirTimer(bloc) {
+  if (bloc.type === 'emom' && !bloc.emom) { lancerEmom(bloc); return; }
+  const p = presetTimer(bloc);
+  if (!p) return;
+  await db.put('etat', p, 'timerPreset');
+  aller('timer');
 }
 
 // ---------- Repos ----------
@@ -401,15 +408,11 @@ function afficherResume() {
     lignes.push([b.titre, parts.join(' · ')]);
   }
   ecranEl.append(h('div', { class: 'page' },
-    h('header', { class: 'entete' },
-      h('p', { class: 'surtitre' }, 'Séance terminée ✓'),
-      h('h1', {}, 'Résumé')),
-    h('section', { class: 'carte' },
-      h('h2', {}, libelleSeance(s)),
-      h('p', { class: 'resume-duree' }, `Durée : ${formatDuree(r.fin - r.debut)}`),
-      h('ul', { class: 'resume-liste' }, lignes.map(([t, v]) => h('li', {}, h('strong', {}, t), h('span', {}, v)))),
-      h('p', { class: 'note ok' }, 'Enregistrée automatiquement dans le carnet.')),
-    h('div', { class: 'pile' },
-      h('button', { class: 'btn btn-principal btn-geant', onclick: () => { resume = null; aller('aujourdhui'); } }, "Retour à l'accueil"),
-      h('button', { class: 'btn btn-secondaire', onclick: () => { resume = null; aller('carnet'); } }, 'Voir le carnet'))));
+    h('p', { class: 'date ok' }, 'Séance terminée et enregistrée dans le carnet'),
+    h('h1', { class: 'auj-titre' }, s.titre),
+    h('p', { class: 'resume-duree' }, `${formatDuree(r.fin - r.debut)}`, h('span', { class: 'note' }, ' de séance')),
+    h('ul', { class: 'resume-liste' }, lignes.map(([t, v]) => h('li', {}, h('strong', {}, t), h('span', {}, v)))),
+    h('div', { class: 'pousse' }),
+    h('button', { class: 'btn btn-principal btn-geant', onclick: () => { resume = null; aller('aujourdhui'); } }, "Retour à l'accueil"),
+    h('button', { class: 'btn btn-secondaire btn-large', onclick: () => { resume = null; aller('carnet'); } }, 'Voir le carnet')));
 }

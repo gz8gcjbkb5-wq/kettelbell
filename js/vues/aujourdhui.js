@@ -1,71 +1,87 @@
 import { db } from '../db.js';
-import { historique, prochaineSeance, progression, libelleSeance, prog, seanceParId } from '../programme.js';
-import { h, confirmer, dateCourte } from '../ui.js';
+import { historique, prochaineSeance, libelleSeance, seanceParId, listeSeances, nbSemaines, prog, libelleCharge } from '../programme.js';
+import { modeBloc } from '../blocs.js';
+import { h, confirmer } from '../ui.js';
 import { aller } from '../app.js';
 import { demarrerSeance } from './seance.js';
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-const TYPES = { echauffement: 'Échauffement', principal: 'Principal', superset: 'Superset', complexe: 'Complexe', emom: 'EMOM', finisher: 'Finisher', defi: 'Défi' };
 
-function barre(valeur, max, libelle) {
-  const pct = Math.min(100, Math.round((valeur / max) * 100));
-  return h('div', { class: 'progression' },
-    h('div', { class: 'progression-libelle' }, h('span', {}, libelle), h('strong', {}, `${valeur} / ${max}`)),
-    h('div', { class: 'progression-piste', role: 'progressbar', 'aria-valuenow': valeur, 'aria-valuemax': max },
-      h('div', { class: 'progression-rempli', style: `width:${pct}%` })));
+function cloches(bloc) {
+  const ids = [...new Set((bloc.exercices || []).map((e) => e.charge).filter((c) => c !== 'pdc'))];
+  return h('span', { class: 'cloches' }, ids.map((c) => h('span', { class: 'cloche', 'data-kg': c }, libelleCharge(c).replace(' kg', ''))));
+}
+
+function grilleCycle(hist, prochaine) {
+  const parId = Object.fromEntries(hist.map((x) => [x.seanceId, x.statut]));
+  const seances = listeSeances();
+  const lignes = [];
+  for (let s = 1; s <= nbSemaines(); s += 1) {
+    const sem = prog().semaines.find((x) => x.num === s);
+    const cases = seances.filter((x) => x.semaine === s).map((x) => {
+      const st = parId[x.id];
+      const cls = st === 'terminee' ? 'faite' : st === 'passee' ? 'passee' : (prochaine && x.id === prochaine.id ? 'prochaine' : '');
+      return h('span', { class: `case ${cls}`, title: `${libelleSeance(x)}${st ? ` (${st === 'terminee' ? 'faite' : 'passée'})` : ''}` });
+    });
+    lignes.push(
+      h('span', { class: `cycle-sem ${prochaine && prochaine.semaine === s ? 'courante' : ''}` }, `S${s} ${sem.code.length <= 2 ? sem.code : ''}`.trim()),
+      h('span', { class: 'cycle-cases' }, cases),
+    );
+  }
+  const faites = hist.filter((x) => x.statut === 'terminee').length;
+  return h('div', { class: 'cycle', role: 'img', 'aria-label': `${faites} séances faites sur ${seances.length}` },
+    lignes,
+    h('span', { class: 'cycle-legende' }, `${faites} séance${faites > 1 ? 's' : ''} faite${faites > 1 ? 's' : ''} sur ${seances.length}`));
 }
 
 export async function afficher(ecran) {
   const hist = await historique();
   const prochaine = prochaineSeance(hist);
-  const p = progression(hist, prochaine);
   const enCours = await db.get('etat', 'seance');
-  const timerEnCours = await db.get('etat', 'timer');
-  const dateDebut = await db.get('reglages', 'dateDebut');
   const joursPref = (await db.get('reglages', 'jours')) || [];
   const auj = new Date();
   const repos = joursPref.length > 0 && !joursPref.includes(auj.getDay());
 
-  const page = h('div', { class: 'page' });
-  page.append(h('header', { class: 'entete' },
-    h('p', { class: 'surtitre' }, auj.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })),
-    h('h1', {}, "Aujourd'hui")));
+  const page = h('div', { class: 'page page-aujourdhui' });
+  page.append(h('p', { class: 'date' }, auj.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })));
 
   if (enCours) {
     const s = seanceParId(enCours.seanceId);
-    page.append(h('section', { class: 'carte carte-accent' },
-      h('p', { class: 'surtitre' }, 'Séance en cours'),
-      h('h2', {}, s ? libelleSeance(s) : enCours.seanceId),
-      h('button', { class: 'btn btn-principal btn-geant', onclick: () => aller('seance') }, 'Reprendre la séance')));
-  } else if (timerEnCours && !timerEnCours.finiA) {
-    page.append(h('section', { class: 'carte carte-accent' },
-      h('p', { class: 'surtitre' }, 'Timer en cours'),
-      h('button', { class: 'btn btn-principal', onclick: () => aller('timer') }, 'Revenir au timer')));
-  }
-
-  if (!prochaine) {
-    page.append(h('section', { class: 'carte' },
-      h('h2', {}, 'Cycle terminé 🎉'),
+    page.append(
+      h('div', {}, h('p', { class: 'auj-semaine' }, `Semaine ${s.semaine} · jour ${s.jour}`), h('h1', { class: 'auj-titre' }, s.titre)),
+      h('div', { class: 'reprendre' },
+        h('p', {}, `Séance commencée, bloc ${enCours.blocIndex + 1} sur ${enCours.blocs.length}.`),
+        h('button', { class: 'btn btn-principal btn-geant', onclick: () => aller('seance') }, 'Reprendre la séance')),
+      h('div', { class: 'pousse' }),
+      grilleCycle(hist, prochaine));
+  } else if (!prochaine) {
+    page.append(
+      h('h1', { class: 'auj-titre' }, 'Cycle terminé'),
       h('p', {}, 'Les 5 semaines sont faites. Compare ta semaine 5 à ta semaine 1 dans le carnet.'),
-      h('div', { class: 'pile' },
-        h('button', { class: 'btn btn-principal', onclick: () => aller('carnet') }, 'Voir le carnet'),
-        h('button', { class: 'btn btn-secondaire', onclick: () => aller('reglages') }, 'Démarrer un nouveau cycle'))));
-  } else if (!enCours) {
-    const carte = h('section', { class: 'carte carte-seance' });
-    if (repos) {
-      carte.append(h('div', { class: 'repos-jour' },
-        h('strong', {}, 'Jour de repos'),
-        h('span', {}, ` Le ${JOURS[auj.getDay()]} n'est pas un de tes jours d'entraînement. Tu peux quand même faire ta séance.`)));
-    }
-    carte.append(
-      h('p', { class: 'surtitre' }, `Prochaine séance · semaine ${prochaine.code}`),
-      h('h2', { class: 'titre-seance' }, libelleSeance(prochaine)),
-      h('ul', { class: 'apercu-blocs' },
-        prochaine.blocs.map((b) => h('li', {},
-          h('span', { class: `badge badge-${b.type}` }, TYPES[b.type] || b.type),
-          h('span', {}, b.type === 'echauffement' ? b.titre.replace('Échauffement : ', '') : (b.exercices ? b.exercices.map((e) => e.nom).join(' · ') : b.titre))))),
+      grilleCycle(hist, null),
+      h('div', { class: 'pousse' }),
+      h('button', { class: 'btn btn-principal btn-geant', onclick: () => aller('carnet') }, 'Voir le carnet'),
+      h('button', { class: 'btn btn-secondaire btn-large', onclick: () => aller('reglages') }, 'Démarrer un nouveau cycle'));
+  } else {
+    const echauf = prochaine.blocs.filter((b) => b.type === 'echauffement');
+    const travail = prochaine.blocs.filter((b) => b.type !== 'echauffement');
+    page.append(h('div', {},
+      h('p', { class: 'auj-semaine' }, `Semaine ${prochaine.semaine} · jour ${prochaine.jour}${prochaine.code.length <= 2 ? ` · ${prochaine.code}` : ''}`),
+      h('h1', { class: 'auj-titre' }, prochaine.titre)));
+    if (repos) page.append(h('p', { class: 'repos-jour' }, `Jour de repos : le ${JOURS[auj.getDay()]} n'est pas dans tes jours. Tu peux quand même t'entraîner.`));
+    page.append(h('ul', { class: 'plan', 'aria-label': 'Programme de la séance' },
+      echauf.length ? h('li', { class: 'plan-echauffement' }, `Échauffement 8 min : ${echauf.map((b) => b.titre.replace('Échauffement : ', '')).join(', ')}`) : null,
+      travail.map((b) => {
+        const nom = b.type === 'emom' ? b.titre : (b.exercices || []).map((e) => e.nom).join(' · ');
+        return h('li', {},
+          h('span', { class: 'plan-nom' }, nom),
+          h('span', { class: 'plan-mode' }, modeBloc(b).libelle),
+          b.type === 'emom' ? h('span', { class: 'cloches' }) : cloches(b));
+      })));
+    page.append(grilleCycle(hist, prochaine), h('div', { class: 'pousse' }));
+    page.append(
       h('button', {
-        class: `btn ${repos ? 'btn-secondaire' : 'btn-principal'} btn-geant`,
+        class: 'btn btn-principal btn-geant',
         onclick: async () => { await demarrerSeance(prochaine.id); aller('seance'); },
       }, 'Démarrer la séance'),
       h('button', {
@@ -78,15 +94,6 @@ export async function afficher(ecran) {
           }
         },
       }, 'Passer cette séance'));
-    page.append(carte);
   }
-
-  page.append(h('section', { class: 'carte' },
-    h('h3', {}, 'Progression'),
-    barre(p.semaine, p.total, `Semaine ${p.semaine} sur ${p.total}`),
-    barre(p.faitesSemaine, p.parSemaine, 'Séances faites cette semaine'),
-    dateDebut ? h('p', { class: 'note' }, `Cycle commencé le ${dateCourte(dateDebut)} · ${prog().nom}`) : h('p', { class: 'note' }, 'Astuce : règle ta date de début et tes jours dans Réglages.')));
-
-  page.append(h('button', { class: 'btn btn-secondaire btn-large', onclick: () => aller('timer') }, 'Ouvrir le timer'));
   ecran.append(page);
 }

@@ -84,20 +84,21 @@ export async function afficher(ecran) {
   const semaineCourante = prochaine ? prochaine.semaine : n;
 
   const page = h('div', { class: 'page page-carnet' });
-  page.append(h('header', { class: 'entete' }, h('h1', {}, 'Carnet')));
+  page.append(h('div', { class: 'ligne-entre' },
+    h('h1', { class: 'titre-ecran' }, 'Carnet'),
+    h('button', { class: 'btn btn-secondaire', onclick: exporterCSV }, 'Exporter en CSV')));
 
-  // Règle des 10
+  // Règle des 10 : une case par série de la semaine en cours
   const termines = hist.filter((x) => x.statut === 'terminee');
-  page.append(h('section', { class: 'carte' },
-    h('h3', {}, `Règle des 10 · semaine ${semaineCourante}`),
+  page.append(h('section', { class: 'groupe', 'aria-label': `Règle des 10, semaine ${semaineCourante}` },
+    h('p', { class: 'note' }, `Règle des 10, semaine ${semaineCourante}`),
     h('div', { class: 'regle10' }, prog().regleDes10.map((m) => {
       const t = totalReps(termines, semaineCourante, m);
       const nom = prog().carnet.find((l) => l.id === m)?.nom.replace(/ \(.*\)/, '') || m;
-      const pct = Math.min(100, t.series * 10);
       return h('div', { class: `regle10-item ${t.series >= 10 ? 'ok' : ''}` },
         h('div', { class: 'regle10-tete' }, h('span', {}, nom), h('strong', {}, `${t.series}/10`)),
-        h('div', { class: 'progression-piste' }, h('div', { class: 'progression-rempli', style: `width:${pct}%` })),
-        h('small', {}, `${t.total} reps`));
+        h('div', { class: 'regle10-barre', 'aria-hidden': 'true' }, Array.from({ length: 10 }, (_, i) => h('span', { class: i < t.series ? 'faite' : '' }))),
+        h('small', { class: 'note' }, `${t.total} reps`));
     }))));
 
   // Tableau
@@ -117,8 +118,7 @@ export async function afficher(ecran) {
       h('td', { class: `col-delta ${delta && delta.startsWith('+') ? 'positif' : ''}` }, delta || '')))));
 
   page.append(h('div', { class: 'carnet-scroll' }, table));
-  page.append(h('p', { class: 'note' }, 'Touche une case pour la corriger à la main. Les cases en jaune ont été modifiées.'));
-  page.append(h('button', { class: 'btn btn-secondaire btn-large', onclick: exporterCSV }, 'Exporter le carnet (CSV)'));
+  page.append(h('p', { class: 'note' }, 'Touche une case pour la corriger. Les corrections sont en jaune.'));
   ecran.append(page);
 }
 

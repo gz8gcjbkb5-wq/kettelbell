@@ -5,7 +5,7 @@ import { setSon, bip, flash, wakeLockDispo } from '../signaux.js';
 import { exporterCSV } from './carnet.js';
 
 const JOURS = [[1, 'L', 'lundi'], [2, 'M', 'mardi'], [3, 'M', 'mercredi'], [4, 'J', 'jeudi'], [5, 'V', 'vendredi'], [6, 'S', 'samedi'], [0, 'D', 'dimanche']];
-export const VERSION_APP = '1.0.0';
+export const VERSION_APP = '1.1.0';
 
 let ecranEl = null;
 
@@ -34,16 +34,17 @@ export async function afficher(ecran) {
   const perso = !!(await db.get('reglages', 'programme'));
 
   const page = h('div', { class: 'page' });
-  page.append(h('header', { class: 'entete' }, h('h1', {}, 'Réglages')));
+  page.append(h('h1', { class: 'titre-ecran' }, 'Réglages'));
 
-  page.append(h('section', { class: 'carte' },
-    h('h3', {}, 'Programme'),
-    h('label', { class: 'etiquette', for: 'date-debut' }, 'Date de début du cycle'),
-    h('input', {
-      class: 'champ', id: 'date-debut', type: 'date', value: dateDebut,
-      onchange: async (e) => { await db.put('reglages', e.target.value, 'dateDebut'); toast('Date enregistrée'); },
-    }),
-    h('p', { class: 'etiquette' }, 'Jours d’entraînement préférés (facultatif)'),
+  page.append(h('section', { class: 'groupe' },
+    h('h2', { class: 'groupe-titre' }, 'Planning'),
+    h('div', { class: 'stepper', style: 'grid-template-columns: 1fr 180px' },
+      h('label', { class: 'stepper-libelle', for: 'date-debut' }, 'Début du cycle'),
+      h('input', {
+        class: 'champ', id: 'date-debut', type: 'date', value: dateDebut,
+        onchange: async (e) => { await db.put('reglages', e.target.value, 'dateDebut'); toast('Date enregistrée'); },
+      })),
+    h('p', { class: 'stepper-libelle' }, 'Jours d’entraînement (facultatif)'),
     h('div', { class: 'jours' }, JOURS.map(([n, l, nom]) => h('button', {
       class: `btn jour ${jours.includes(n) ? 'actif' : ''}`,
       'aria-pressed': jours.includes(n) ? 'true' : 'false', 'aria-label': nom,
@@ -54,29 +55,28 @@ export async function afficher(ecran) {
         afficher(ecranEl);
       },
     }, l))),
-    h('p', { class: 'note' }, 'Les autres jours, l’accueil affiche « jour de repos ». Le programme avance toujours dans l’ordre des séances.')));
+    h('p', { class: 'note' }, 'Les autres jours affichent « jour de repos ». Le programme avance toujours dans l’ordre des séances.')));
 
-  page.append(h('section', { class: 'carte' },
-    h('h3', {}, 'Signaux'),
-    h('div', { class: 'ligne-option' },
-      h('span', {}, 'Bips sonores'),
+  page.append(h('section', { class: 'groupe' },
+    h('h2', { class: 'groupe-titre' }, 'Signaux'),
+    h('div', { class: 'deux-col' },
       h('button', {
         class: `btn interrupteur ${son ? 'actif' : ''}`, 'aria-pressed': son ? 'true' : 'false',
         onclick: async () => { await db.put('reglages', !son, 'son'); setSon(!son); afficher(ecranEl); },
-      }, son ? 'Activés' : 'Coupés')),
-    h('button', { class: 'btn btn-secondaire', onclick: () => { bip('long'); flash('go', 'Test'); } }, 'Tester le bip et le flash'),
-    h('p', { class: 'note' }, `Si le téléphone est en silencieux, le flash plein écran prend le relais. Écran toujours allumé pendant les séances : ${wakeLockDispo() ? 'disponible' : 'non disponible sur ce navigateur'}.`)));
+      }, son ? 'Bips activés' : 'Bips coupés'),
+      h('button', { class: 'btn btn-secondaire', onclick: () => { bip('long'); flash('go', 'Test'); } }, 'Tester bip et flash')),
+    h('p', { class: 'note' }, `En silencieux, le flash plein écran prend le relais.${wakeLockDispo() ? '' : ' Ce navigateur ne peut pas garder l’écran allumé.'}`)));
 
-  page.append(h('section', { class: 'carte' },
-    h('h3', {}, 'Sauvegardes'),
-    h('div', { class: 'pile' },
+  page.append(h('section', { class: 'groupe' },
+    h('h2', { class: 'groupe-titre' }, 'Sauvegardes'),
+    h('div', { class: 'deux-col' },
       h('button', {
         class: 'btn btn-secondaire',
         onclick: async () => {
           const data = await exporterTout();
           await telecharger(`kettlebell-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'application/json');
         },
-      }, 'Exporter une sauvegarde (JSON)'),
+      }, 'Exporter (JSON)'),
       h('button', {
         class: 'btn btn-secondaire',
         onclick: async () => {
@@ -91,13 +91,13 @@ export async function afficher(ecran) {
             afficher(ecranEl);
           } catch (e) { toast(`Import impossible : ${e.message}`); }
         },
-      }, 'Importer une sauvegarde'),
-      h('button', { class: 'btn btn-secondaire', onclick: exporterCSV }, 'Exporter le carnet (CSV)'))));
+      }, 'Importer'),
+      h('button', { class: 'btn btn-secondaire', style: 'grid-column: span 2', onclick: exporterCSV }, 'Exporter le carnet (CSV)'))));
 
-  page.append(h('section', { class: 'carte' },
-    h('h3', {}, 'Cycle'),
-    h('p', {}, `${prog().nom} · ${listeSeances().length} séances${perso ? ' (programme importé)' : ''}`),
-    h('div', { class: 'pile' },
+  page.append(h('section', { class: 'groupe' },
+    h('h2', { class: 'groupe-titre' }, 'Cycle'),
+    h('p', { class: 'note' }, `${prog().nom}, ${listeSeances().length} séances${perso ? ' (programme importé)' : ''}.`),
+    h('div', { class: 'deux-col' },
       h('button', {
         class: 'btn btn-secondaire',
         onclick: async () => {
@@ -109,7 +109,7 @@ export async function afficher(ecran) {
           toast('Nouveau cycle démarré');
           afficher(ecranEl);
         },
-      }, 'Démarrer un nouveau cycle'),
+      }, 'Nouveau cycle'),
       h('button', {
         class: 'btn btn-secondaire',
         onclick: async () => {
@@ -124,12 +124,12 @@ export async function afficher(ecran) {
             afficher(ecranEl);
           } catch (e) { toast(e.message); }
         },
-      }, 'Charger un autre programme (JSON)'),
-      perso ? h('button', {
-        class: 'btn btn-lien',
-        onclick: async () => { await db.del('reglages', 'programme'); await chargerProgramme(); afficher(ecranEl); },
-      }, 'Revenir au programme d’origine') : null)));
+      }, 'Autre programme')),
+    perso ? h('button', {
+      class: 'btn btn-lien',
+      onclick: async () => { await db.del('reglages', 'programme'); await chargerProgramme(); afficher(ecranEl); },
+    }, 'Revenir au programme d’origine') : null));
 
-  page.append(h('p', { class: 'note centre' }, `Version ${VERSION_APP} · données stockées uniquement sur ce téléphone`));
+  page.append(h('p', { class: 'note centre' }, `Version ${VERSION_APP}. Tes données restent sur ce téléphone.`));
   ecran.append(page);
 }

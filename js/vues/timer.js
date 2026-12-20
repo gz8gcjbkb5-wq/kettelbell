@@ -5,6 +5,7 @@ import { MODES, nouvelEtat, lire, pause, reprendre, terminer, creerDetecteur, du
 import { bip, flash, garderEcranAllume, libererEcran } from '../signaux.js';
 import { aller } from '../app.js';
 import { enregistrerEmom } from './seance.js';
+import { presetTimer } from '../blocs.js';
 
 const DEFAUT = {
   mode: 'emom',
@@ -20,11 +21,25 @@ let etat = null;
 let tic = null;
 let detecteur = null;
 let config = null;
+let preset = null;
 
 export async function afficher(ecran) {
   ecranEl = ecran;
   etat = await db.get('etat', 'timer');
   config = (await db.get('reglages', 'timerConfig')) || JSON.parse(JSON.stringify(DEFAUT));
+  preset = null;
+  if (!etat) {
+    // Pendant une séance, le timer se règle tout seul sur le bloc en cours.
+    let p = await db.get('etat', 'timerPreset');
+    const s = await db.get('etat', 'seance');
+    if (!p && s) p = presetTimer(s.blocs[s.blocIndex]);
+    await db.del('etat', 'timerPreset');
+    if (p && s) {
+      config.mode = p.mode;
+      config[p.mode] = { ...config[p.mode], ...JSON.parse(JSON.stringify(p[p.mode])) };
+      preset = { titre: p.titre, blocIndex: s.blocIndex, mode: p.mode };
+    }
+  }
   if (etat) lancerAffichage();
   else rendreReglage();
 }
@@ -45,10 +60,9 @@ function stepper(libelle, valeur, { min = 0, max = 3600, pas = 1, format = (v) =
   const set = (nv) => { v = Math.min(max, Math.max(min, nv)); aff.textContent = format(v); onChange(v); };
   return h('div', { class: 'stepper' },
     h('span', { class: 'stepper-libelle' }, libelle),
-    h('div', { class: 'stepper-ctrl' },
-      h('button', { class: 'btn btn-secondaire stepper-btn', 'aria-label': `${libelle} moins`, onclick: () => set(v - pas) }, '−'),
-      aff,
-      h('button', { class: 'btn btn-secondaire stepper-btn', 'aria-label': `${libelle} plus`, onclick: () => set(v + pas) }, '+')));
+    h('button', { class: 'btn stepper-btn', 'aria-label': `${libelle} moins`, onclick: () => set(v - pas) }, '−'),
+    aff,
+    h('button', { class: 'btn stepper-btn', 'aria-label': `${libelle} plus`, onclick: () => set(v + pas) }, '+'));
 }
 
 const fmtSec = (s) => (s >= 60 ? formatDuree(s * 1000) : `${s} s`);
@@ -57,7 +71,12 @@ const fmtMin = (s) => `${Math.round(s / 60)} min`;
 function rendreReglage() {
   vider(ecranEl);
   const page = h('div', { class: 'page page-timer' });
-  page.append(h('header', { class: 'entete' }, h('h1', {}, 'Timer')));
+  page.append(h('h1', { class: 'titre-ecran' }, 'Timer'));
+  if (preset) {
+    page.append(h('p', { class: 'preset' }, preset.mode === config.mode
+      ? `Réglé sur le bloc en cours : ${preset.titre}.`
+      : `Bloc en cours : ${preset.titre}. Tu as choisi un autre mode.`));
+  }
   page.append(h('div', { class: 'modes', role: 'tablist' }, Object.entries(MODES).map(([m, lib]) => h('button', {
     class: `btn mode ${config.mode === m ? 'actif' : ''}`, role: 'tab', 'aria-selected': config.mode === m ? 'true' : 'false',
     onclick: () => { config.mode = m; rendreReglage(); },
@@ -101,9 +120,9 @@ function rendreReglage() {
     default:
       champs.append(stepper('Durée du repos', c.duree, { min: 15, max: 600, pas: 15, format: fmtSec, onChange: ch('duree') }));
   }
-  page.append(champs);
-  page.append(h('button', { class: 'btn btn-principal btn-geant', onclick: demarrer }, 'Démarrer'));
-  page.append(h('p', { class: 'note' }, config.mode === 'repos' ? 'Bips à 3-2-1 et à la fin, flash plein écran.' : 'Décompte de 10 s, bips à 3-2-1 et à chaque changement, flash plein écran.'));
+  page.append(champs, h('div', { class: 'pousse' }));
+  page.append(h('p', { class: 'note' }, config.mode === 'repos' ? 'Bips à 3-2-1 et à la fin, avec un flash plein écran.' : 'Décompte de 10 s, bips à 3-2-1 et à chaque changement, avec un flash plein écran.'));
+  page.append(h('button', { class: 'btn btn-principal btn-geant', onclick: demarrer }, preset && preset.mode === config.mode ? 'Démarrer le bloc' : 'Démarrer'));
   ecranEl.append(page);
 }
 
@@ -112,6 +131,9 @@ async function demarrer() {
   const cfg = { mode: config.mode, ...JSON.parse(JSON.stringify(c)), decompte: config.mode === 'repos' ? 0 : 10 };
   if (cfg.mode === 'emom') cfg.exercices = cfg.exercices.filter((e) => e.trim());
   etat = nouvelEtat(cfg);
+  if (preset && preset.mode === config.mode) {
+    etat.contexte = cfg.mode === 'emom' ? { seance: true, blocIndex: preset.blocIndex } : { retourSeance: true };
+  }
   await db.put('etat', etat, 'timer');
   lancerAffichage();
 }
@@ -147,7 +169,7 @@ function rendreActions() {
   const l = lire(etat);
   if (l.fini) {
     const ctx = etat.contexte;
-    box.append(h('button', { class: 'btn btn-principal btn-geant', onclick: sortir }, ctx && ctx.seance ? 'Retour à la séance' : 'Terminé'));
+    box.append(h('button', { class: 'btn btn-principal btn-geant', onclick: sortir }, ctx && (ctx.seance || ctx.retourSeance) ? 'Retour à la séance' : 'Terminé'));
     return;
   }
   if (etat.config.mode === 'amrap') {
@@ -274,6 +296,8 @@ async function sortir() {
   etat = null;
   if (ctx && ctx.seance) {
     await enregistrerEmom(ctx.blocIndex, minutes);
+    aller('seance');
+  } else if (ctx && ctx.retourSeance && await db.get('etat', 'seance')) {
     aller('seance');
   } else {
     afficher(ecranEl);
