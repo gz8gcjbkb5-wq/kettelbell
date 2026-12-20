@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kettlebell">
+  <meta name="format-detection" content="telephone=no">
+  <title>Kettlebell</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <main id="ecran" aria-live="polite"></main>
+  <nav id="onglets" aria-label="Navigation">
+    <a href="#/aujourdhui" data-onglet="aujourdhui"><span class="ico" aria-hidden="true">●</span><span>Aujourd'hui</span></a>
+    <a href="#/timer" data-onglet="timer"><span class="ico" aria-hidden="true">◷</span><span>Timer</span></a>
+    <a href="#/carnet" data-onglet="carnet"><span class="ico" aria-hidden="true">▦</span><span>Carnet</span></a>
+    <a href="#/reglages" data-onglet="reglages"><span class="ico" aria-hidden="true">⚙</span><span>Réglages</span></a>
+  </nav>
+  <div id="modales"></div>
+  <div id="flash" aria-hidden="true"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,348 @@
+{
+  "id": "kb-cycle-1",
+  "nom": "Cycle kettlebell 5 semaines",
+  "version": 1,
+  "seancesParSemaine": 4,
+  "charges": [
+    { "id": "16", "label": "16 kg", "kg": 16 },
+    { "id": "20", "label": "20 kg", "kg": 20 },
+    { "id": "24", "label": "24 kg", "kg": 24 },
+    { "id": "2x16", "label": "2 × 16 kg", "kg": 32 },
+    { "id": "2x20", "label": "2 × 20 kg", "kg": 40 },
+    { "id": "pdc", "label": "Poids du corps", "kg": 0 },
+    { "id": "elastique", "label": "Élastique", "kg": 0 }
+  ],
+  "semaines": [
+    { "num": 1, "code": "A", "gabarit": "A" },
+    { "num": 2, "code": "B", "gabarit": "B" },
+    { "num": 3, "code": "A+", "gabarit": "A", "surcharge": true, "reference": 1 },
+    { "num": 4, "code": "B+", "gabarit": "B", "surcharge": true, "reference": 2 },
+    { "num": 5, "code": "Bilan", "gabarit": "Bilan" }
+  ],
+  "carnet": [
+    { "id": "snatch", "nom": "Snatch", "type": "charge" },
+    { "id": "clean_press", "nom": "Clean & press strict", "type": "charge" },
+    { "id": "tgu", "nom": "Turkish get-up", "type": "charge" },
+    { "id": "dfs", "nom": "Double front squat", "type": "charge" },
+    { "id": "hercules", "nom": "Hercules", "type": "charge" },
+    { "id": "gimli", "nom": "Gimli", "type": "charge" },
+    { "id": "leonidas", "nom": "Leonidas", "type": "charge" },
+    { "id": "sisyphus", "nom": "Sisyphus", "type": "charge" },
+    { "id": "pompes", "nom": "Pompes (total reps)", "type": "total" },
+    { "id": "dips", "nom": "Dips (total reps)", "type": "total" },
+    { "id": "tractions", "nom": "Tractions (total reps)", "type": "total" },
+    { "id": "emom", "nom": "EMOM (durée + ressenti)", "type": "emom" }
+  ],
+  "regleDes10": ["pompes", "dips", "tractions"],
+  "echauffement": [
+    {
+      "type": "echauffement",
+      "titre": "Échauffement : Codi Special",
+      "tours": 2,
+      "repos": 0,
+      "exercices": [
+        { "id": "codi", "nom": "Codi Special", "reps": 1, "charge": "16", "detail": "4 rows + 3 swings + 2 snatches, par bras" }
+      ]
+    },
+    {
+      "type": "echauffement",
+      "titre": "Échauffement : mobilité",
+      "tours": 2,
+      "repos": 0,
+      "exercices": [
+        { "id": "windmill_ech", "nom": "Windmills", "reps": 3, "unite": "/côté", "charge": "16", "regle": "mobilite", "echelle": ["16", "20"] },
+        { "id": "cossack_ech", "nom": "Cossack squats", "reps": 5, "unite": "/côté", "charge": "pdc" }
+      ]
+    }
+  ],
+  "gabarits": {
+    "A": [
+      {
+        "jour": 1,
+        "titre": "Snatch + superset",
+        "blocs": [
+          {
+            "type": "principal", "titre": "Mouvement principal", "series": 5, "repos": [60, 90],
+            "exercices": [
+              { "id": "snatch", "nom": "Snatch", "reps": 5, "unite": "/bras", "charge": "20", "carnet": "snatch", "regle": "principal", "echelle": ["20", "24"] }
+            ]
+          },
+          {
+            "type": "superset", "titre": "Superset", "tours": 5, "repos": 60,
+            "exercices": [
+              { "id": "pompes", "nom": "Pompes", "reps": "max", "charge": "pdc", "carnet": "pompes", "regle": "calisthenie" },
+              { "id": "tractions", "nom": "Tractions", "reps": "max", "charge": "pdc", "carnet": "tractions", "regle": "calisthenie" },
+              { "id": "goblet_squat", "nom": "Goblet squat", "reps": 15, "charge": "20", "regle": "kb_facile", "echelle": ["16", "20", "24"] }
+            ]
+          }
+        ]
+      },
+      {
+        "jour": 2,
+        "titre": "Double Complex Day",
+        "blocs": [
+          {
+            "type": "complexe", "titre": "Complexe à un bras : Hercules", "tours": 5, "repos": [60, 90],
+            "exercices": [
+              { "id": "hercules", "nom": "Hercules", "reps": 1, "charge": "20", "carnet": "hercules", "regle": "complexe_1bras", "echelle": ["20", "24"],
+                "mouvements": ["swings", "cleans", "push press"], "schema": [3, 3, 3], "schemaPlus": [4, 4, 4], "suffixe": "un bras, puis l'autre" },
+              { "id": "situps", "nom": "Sit-ups", "reps": 20, "charge": "pdc" }
+            ]
+          },
+          {
+            "type": "complexe", "titre": "Complexe à deux mains : Gimli", "tours": 5, "repos": [60, 90],
+            "exercices": [
+              { "id": "gimli", "nom": "Gimli", "reps": 1, "charge": "24", "carnet": "gimli", "regle": "complexe_2mains",
+                "mouvements": ["swings", "deadlift high pulls", "goblet squats"], "schema": [5, 4, 3], "schemaPlus": [6, 5, 4], "suffixe": "deux mains" },
+              { "id": "vups", "nom": "V-ups", "reps": 15, "charge": "pdc" }
+            ]
+          },
+          {
+            "type": "finisher", "titre": "Finisher", "tours": 5, "repos": 60,
+            "exercices": [
+              { "id": "pompes", "nom": "Pompes", "reps": "max", "charge": "pdc", "carnet": "pompes", "regle": "calisthenie" },
+              { "id": "dips", "nom": "Dips", "reps": "max", "charge": "pdc", "carnet": "dips", "regle": "calisthenie" }
+            ]
+          }
+        ]
+      },
+      {
+        "jour": 3,
+        "titre": "Force + cardio",
+        "blocs": [
+          {
+            "type": "principal", "titre": "Mouvement principal", "series": 5, "repos": 60,
+            "exercices": [
+              { "id": "tgu", "nom": "Turkish get-up", "reps": 1, "unite": "/côté", "charge": "20", "carnet": "tgu", "regle": "principal", "echelle": ["20", "24"] }
+            ]
+          },
+          {
+            "type": "emom", "titre": "EMOM 24 min", "minutes": 24, "intervalle": 60,
+            "plus": { "minutes": 24, "note": "Cardio à fond" },
+            "rotation": [
+              { "nom": "15 swings", "detail": "24 kg" },
+              { "nom": "5 push press/bras", "detail": "20 kg" },
+              { "nom": "Farmer carry 45 s", "detail": "2 × 20 kg" },
+              { "nom": "Cardio 45 s", "detail": "" }
+            ]
+          }
+        ]
+      },
+      {
+        "jour": 4,
+        "titre": "Press + superset",
+        "blocs": [
+          {
+            "type": "principal", "titre": "Mouvement principal", "series": 5, "repos": 90,
+            "exercices": [
+              { "id": "clean_press", "nom": "Clean & press strict", "reps": 5, "unite": "/bras", "charge": "16", "carnet": "clean_press", "regle": "principal", "echelle": ["16", "20"] }
+            ]
+          },
+          {
+            "type": "superset", "titre": "Superset", "tours": 5, "repos": 60,
+            "exercices": [
+              { "id": "dips", "nom": "Dips", "reps": "max", "charge": "pdc", "carnet": "dips", "regle": "calisthenie" },
+              { "id": "cossack_goblet", "nom": "Cossack squats goblet", "reps": 5, "unite": "/côté", "charge": "16", "regle": "mobilite", "echelle": ["16", "20"] },
+              { "id": "tractions", "nom": "Tractions", "reps": "max", "charge": "pdc", "carnet": "tractions", "regle": "calisthenie" }
+            ]
+          }
+        ]
+      }
+    ],
+    "B": [
+      {
+        "jour": 1,
+        "titre": "Squat + superset",
+        "blocs": [
+          {
+            "type": "principal", "titre": "Mouvement principal", "series": 5, "repos": [90, 120],
+            "exercices": [
+              { "id": "dfs", "nom": "Double front squat", "reps": 5, "charge": "2x16", "carnet": "dfs", "regle": "principal", "echelle": ["2x16", "2x20"] }
+            ]
+          },
+          {
+            "type": "superset", "titre": "Superset", "tours": 5, "repos": 60,
+            "exercices": [
+              { "id": "pompes_serrees", "nom": "Pompes mains serrées", "reps": "max", "charge": "pdc", "carnet": "pompes", "regle": "calisthenie" },
+              { "id": "tractions_sup", "nom": "Tractions supination/neutre", "reps": "max", "charge": "pdc", "carnet": "tractions", "regle": "calisthenie" },
+              { "id": "fente_rack", "nom": "Fente arrière front rack", "reps": 8, "unite": "/jambe", "charge": "20", "regle": "kb_facile", "echelle": ["16", "20", "24"] }
+            ]
+          }
+        ]
+      },
+      {
+        "jour": 2,
+        "titre": "Double Complex Day",
+        "blocs": [
+          {
+            "type": "complexe", "titre": "Complexe à un bras : Leonidas", "tours": 5, "repos": [60, 90],
+            "exercices": [
+              { "id": "leonidas", "nom": "Leonidas", "reps": 1, "charge": "20", "carnet": "leonidas", "regle": "complexe_1bras", "echelle": ["20", "24"],
+                "mouvements": ["cleans", "push press", "thrusters"], "schema": [4, 3, 2], "schemaPlus": [5, 4, 3], "suffixe": "un bras, puis l'autre" },
+              { "id": "windmill", "nom": "Windmills", "reps": 3, "unite": "/côté", "charge": "16", "regle": "mobilite", "echelle": ["16", "20"] }
+            ]
+          },
+          {
+            "type": "complexe", "titre": "Complexe à deux mains : Sisyphus", "tours": 5, "repos": 90,
+            "exercices": [
+              { "id": "sisyphus", "nom": "Sisyphus", "reps": 1, "charge": "24", "carnet": "sisyphus", "regle": "complexe_2mains",
+                "mouvements": ["squat cleans", "goblet squats", "fentes/jambe"], "schema": [5, 4, 3], "schemaPlus": [6, 5, 4], "suffixe": "deux mains" },
+              { "id": "releves_genoux", "nom": "Relevés de genoux", "reps": 12, "charge": "pdc" }
+            ]
+          },
+          {
+            "type": "finisher", "titre": "Finisher", "tours": 5, "repos": 60,
+            "exercices": [
+              { "id": "dips", "nom": "Dips", "reps": "max", "charge": "pdc", "carnet": "dips", "regle": "calisthenie" },
+              { "id": "pompes", "nom": "Pompes", "reps": "max", "charge": "pdc", "carnet": "pompes", "regle": "calisthenie" }
+            ]
+          }
+        ]
+      },
+      {
+        "jour": 3,
+        "titre": "Force + cardio",
+        "blocs": [
+          {
+            "type": "principal", "titre": "Mouvement principal", "series": 4, "repos": 60,
+            "exercices": [
+              { "id": "snatch", "nom": "Snatch", "reps": 8, "unite": "/bras", "charge": "20", "carnet": "snatch", "regle": "principal", "echelle": ["20", "24"] }
+            ]
+          },
+          {
+            "type": "emom", "titre": "EMOM 20 min", "minutes": 20, "intervalle": 60,
+            "plus": { "minutes": 24, "note": "24 min au lieu de 20" },
+            "rotation": [
+              { "nom": "10 goblet squats", "detail": "24 kg" },
+              { "nom": "6 Z press/bras", "detail": "16 kg" },
+              { "nom": "Suitcase carry 45 s", "detail": "24 kg, change de main à mi-temps" },
+              { "nom": "Cardio 45 s", "detail": "" }
+            ]
+          }
+        ]
+      },
+      {
+        "jour": 4,
+        "titre": "Get-up + superset",
+        "blocs": [
+          {
+            "type": "principal", "titre": "Mouvement principal", "series": 5, "repos": 60,
+            "note": "24 kg sur les 2 dernières séries si c'est fluide",
+            "exercices": [
+              { "id": "tgu", "nom": "Turkish get-up", "reps": 1, "unite": "/côté", "charge": "20", "carnet": "tgu", "regle": "principal", "echelle": ["20", "24"] }
+            ]
+          },
+          {
+            "type": "superset", "titre": "Superset", "tours": 5, "repos": 60,
+            "exercices": [
+              { "id": "dips", "nom": "Dips", "reps": "max", "charge": "pdc", "carnet": "dips", "regle": "calisthenie" },
+              { "id": "rdl_1jambe", "nom": "Soulevé de terre roumain 1 jambe", "reps": 8, "unite": "/jambe", "charge": "24", "regle": "kb_facile", "echelle": ["16", "20", "24"] },
+              { "id": "tractions", "nom": "Tractions", "reps": "max", "charge": "pdc", "carnet": "tractions", "regle": "calisthenie" }
+            ]
+          }
+        ]
+      }
+    ],
+    "Bilan": [
+      {
+        "jour": 1,
+        "titre": "Bilan snatch + superset",
+        "blocs": [
+          {
+            "type": "principal", "titre": "Mouvement principal", "series": 5, "repos": [60, 90],
+            "note": "Ou 7/bras à 20 kg",
+            "exercices": [
+              { "id": "snatch", "nom": "Snatch", "reps": 5, "unite": "/bras", "charge": "24", "carnet": "snatch" }
+            ]
+          },
+          {
+            "type": "superset", "titre": "Superset de A", "tours": 5, "repos": 60,
+            "note": "1re série de pompes et de tractions au vrai maximum",
+            "exercices": [
+              { "id": "pompes", "nom": "Pompes", "reps": "max", "charge": "pdc", "carnet": "pompes" },
+              { "id": "tractions", "nom": "Tractions", "reps": "max", "charge": "pdc", "carnet": "tractions" },
+              { "id": "goblet_squat", "nom": "Goblet squat", "reps": 15, "charge": "20" }
+            ]
+          }
+        ]
+      },
+      {
+        "jour": 2,
+        "titre": "Bilan complexes",
+        "blocs": [
+          {
+            "type": "complexe", "titre": "Complexe à un bras : Gandalf", "tours": 5, "repos": [60, 90],
+            "exercices": [
+              { "id": "gandalf", "nom": "Gandalf", "reps": 1, "charge": "20", "detail": "swing + clean & thruster + snatch + windmill, enchaînement × 2 par bras" },
+              { "id": "situps", "nom": "Sit-ups", "reps": 20, "charge": "pdc" }
+            ]
+          },
+          {
+            "type": "complexe", "titre": "Complexe à deux mains : Devil's Tricycle", "tours": 5, "repos": [60, 90],
+            "exercices": [
+              { "id": "devils_tricycle", "nom": "Devil's Tricycle", "reps": 1, "charge": "24", "detail": "6 swings + 6 deadlift high pulls + 3 squat cleans décalés par côté" },
+              { "id": "vups", "nom": "V-ups", "reps": 15, "charge": "pdc" }
+            ]
+          },
+          {
+            "type": "finisher", "titre": "Finisher", "tours": 5, "repos": 60,
+            "exercices": [
+              { "id": "pompes", "nom": "Pompes", "reps": "max", "charge": "pdc", "carnet": "pompes" },
+              { "id": "dips", "nom": "Dips", "reps": "max", "charge": "pdc", "carnet": "dips" }
+            ]
+          }
+        ]
+      },
+      {
+        "jour": 3,
+        "titre": "Bilan force + cardio",
+        "blocs": [
+          {
+            "type": "principal", "titre": "Mouvement principal", "series": 5, "repos": 60,
+            "note": "20 kg si une série n'est pas propre",
+            "exercices": [
+              { "id": "tgu", "nom": "Turkish get-up", "reps": 1, "unite": "/côté", "charge": "24", "carnet": "tgu" }
+            ]
+          },
+          {
+            "type": "emom", "titre": "EMOM 24 min (intensité max)", "minutes": 24, "intervalle": 60,
+            "note": "Intensité maximale",
+            "rotation": [
+              { "nom": "15 swings", "detail": "24 kg" },
+              { "nom": "5 push press/bras", "detail": "20 kg" },
+              { "nom": "Farmer carry 45 s", "detail": "2 × 20 kg" },
+              { "nom": "Cardio 45 s", "detail": "à fond" }
+            ]
+          }
+        ]
+      },
+      {
+        "jour": 4,
+        "titre": "Bilan press + défi",
+        "blocs": [
+          {
+            "type": "principal", "titre": "Mouvement principal", "series": 5, "repos": 90,
+            "exercices": [
+              { "id": "clean_press", "nom": "Clean & press strict", "reps": 5, "unite": "/bras", "charge": "20", "carnet": "clean_press" }
+            ]
+          },
+          {
+            "type": "superset", "titre": "Superset de A", "tours": 5, "repos": 60,
+            "note": "1re série de dips au vrai maximum",
+            "exercices": [
+              { "id": "dips", "nom": "Dips", "reps": "max", "charge": "pdc", "carnet": "dips" },
+              { "id": "cossack_goblet", "nom": "Cossack squats goblet", "reps": 5, "unite": "/côté", "charge": "16" },
+              { "id": "tractions", "nom": "Tractions", "reps": "max", "charge": "pdc", "carnet": "tractions" }
+            ]
+          },
+          {
+            "type": "defi", "titre": "Défi facultatif : Worst Complex Ever", "tours": 3, "repos": 120, "facultatif": true,
+            "exercices": [
+              { "id": "worst_complex", "nom": "Worst Complex Ever", "reps": 1, "charge": "2x16", "detail": "10 rows + 10 cleans + 10 thrusters" }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
